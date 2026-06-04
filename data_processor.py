@@ -176,7 +176,7 @@ class DataProcessor:
         try:
             pd.to_datetime(sample_values, errors='raise')
             return True
-        except:
+        except (ValueError, TypeError):
             return False
     
     def _convert_data_types(self):
@@ -231,7 +231,7 @@ class DataProcessor:
         try:
             pd.to_numeric(sample_values, errors='raise')
             return True
-        except:
+        except (ValueError, TypeError):
             return False
     
     def _handle_missing_values(self):

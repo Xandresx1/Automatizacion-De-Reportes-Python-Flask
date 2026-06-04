@@ -15,6 +15,7 @@ from email import encoders
 from typing import List, Tuple, Optional
 from datetime import datetime
 import re
+from html import escape as html_escape
 
 # Configurar logging
 logging.basicConfig(level=logging.INFO)
@@ -251,6 +252,7 @@ class EmailSender:
         Returns:
             Cuerpo del email en formato HTML
         """
+        safe_title = html_escape(report_title)
         html_body = f"""
         <html>
         <head>
@@ -266,7 +268,7 @@ class EmailSender:
         </head>
         <body>
             <div class="header">
-                <h2>📊 {report_title}</h2>
+                <h2>📊 {safe_title}</h2>
                 <p>Reporte generado automáticamente el {datetime.now().strftime('%d/%m/%Y a las %H:%M')}</p>
             </div>
             

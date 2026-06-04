@@ -72,9 +72,10 @@ def create_env_file():
         print("✅ Archivo .env ya existe")
         return True
     
-    env_content = """# Configuración de Email
+    env_content = """# Configuración de la aplicación
 # Reemplaza estos valores con tus credenciales reales
 
+SECRET_KEY=genera_una_clave_segura_con_python_c_import_secrets_secrets_token_hex_32
 EMAIL_USER=tu_correo@gmail.com
 EMAIL_PASSWORD=tu_contraseña_de_aplicacion
 SMTP_SERVER=smtp.gmail.com
