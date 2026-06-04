@@ -12,9 +12,11 @@ from flask import Flask, render_template, request, redirect, url_for, flash, sen
 from werkzeug.utils import secure_filename
 import os
 import logging
+import secrets
 from datetime import datetime
 from dotenv import load_dotenv
 import json
+from html import escape as html_escape
 
 # Importar módulos personalizados
 from data_processor import DataProcessor
@@ -30,7 +32,7 @@ logger = logging.getLogger(__name__)
 
 # Crear aplicación Flask
 app = Flask(__name__)
-app.secret_key = 'tu_clave_secreta_aqui_cambiala_en_produccion'
+app.secret_key = os.environ.get('SECRET_KEY') or secrets.token_hex(32)
 
 # Configuración de archivos
 UPLOAD_FOLDER = 'uploads'
@@ -60,7 +62,7 @@ def get_file_size_mb(file_path):
     try:
         size_bytes = os.path.getsize(file_path)
         return round(size_bytes / (1024 * 1024), 2)
-    except:
+    except OSError:
         return 0
 
 @app.route('/')
@@ -130,7 +132,7 @@ def upload_file():
     
     except Exception as e:
         logger.error(f"Error en upload_file: {str(e)}")
-        flash(f'Error inesperado: {str(e)}', 'error')
+        flash('Error inesperado al procesar el archivo', 'error')
         return redirect(url_for('index'))
 
 @app.route('/generate_report', methods=['POST'])
@@ -178,21 +180,30 @@ def generate_report():
     
     except Exception as e:
         logger.error(f"Error en generate_report: {str(e)}")
-        flash(f'Error al generar reporte: {str(e)}', 'error')
+        flash('Error al generar reporte', 'error')
         return redirect(url_for('index'))
 
 @app.route('/download_report/<filename>')
 def download_report(filename):
     """Permite descargar el reporte generado."""
     try:
-        file_path = os.path.join(app.config['REPORTS_FOLDER'], filename)
+        filename = secure_filename(filename)
+        if not filename:
+            flash('Nombre de archivo no válido', 'error')
+            return redirect(url_for('index'))
+        reports_dir = os.path.realpath(app.config['REPORTS_FOLDER'])
+        file_path = os.path.realpath(os.path.join(reports_dir, filename))
+        if not file_path.startswith(reports_dir + os.sep):
+            flash('Acceso denegado', 'error')
+            return redirect(url_for('index'))
         if os.path.exists(file_path):
             return send_file(file_path, as_attachment=True)
         else:
             flash('Archivo no encontrado', 'error')
             return redirect(url_for('index'))
     except Exception as e:
-        flash(f'Error al descargar archivo: {str(e)}', 'error')
+        logger.error(f"Error al descargar archivo: {str(e)}")
+        flash('Error al descargar archivo', 'error')
         return redirect(url_for('index'))
 
 @app.route('/send_email', methods=['POST'])
@@ -233,7 +244,11 @@ def send_email():
         excel_filename = request.form.get('excel_filename')
         attachment_path = None
         if excel_filename:
-            attachment_path = os.path.join(app.config['REPORTS_FOLDER'], excel_filename)
+            excel_filename = secure_filename(excel_filename)
+            reports_dir = os.path.realpath(app.config['REPORTS_FOLDER'])
+            candidate = os.path.realpath(os.path.join(reports_dir, excel_filename))
+            if candidate.startswith(reports_dir + os.sep):
+                attachment_path = candidate
         
         success, message = email_sender.send_report(
             recipients=recipients,
@@ -251,7 +266,7 @@ def send_email():
     
     except Exception as e:
         logger.error(f"Error en send_email: {str(e)}")
-        flash(f'Error al enviar email: {str(e)}', 'error')
+        flash('Error al enviar email', 'error')
         return redirect(url_for('index'))
 
 @app.route('/test_email_connection')
@@ -341,4 +356,8 @@ if __name__ == '__main__':
     
     # Iniciar aplicación
     logger.info("Iniciando aplicación de automatización de reportes...")
-    app.run(debug=True, host='0.0.0.0', port=5000)
+    app.run(
+        debug=os.environ.get('FLASK_DEBUG', 'False').lower() in ('true', '1'),
+        host=os.environ.get('FLASK_HOST', '127.0.0.1'),
+        port=int(os.environ.get('FLASK_PORT', '5000'))
+    )

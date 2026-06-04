@@ -1,6 +1,7 @@
 # Configuración de Email - Ejemplo
 # Crea un archivo llamado .env en la raíz del proyecto con el siguiente contenido:
 
+SECRET_KEY=genera_una_clave_segura_con_python_c_import_secrets_secrets_token_hex_32
 EMAIL_USER=tu_correo@gmail.com
 EMAIL_PASSWORD=tu_contraseña_de_aplicacion
 SMTP_SERVER=smtp.gmail.com
