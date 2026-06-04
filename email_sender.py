@@ -145,7 +145,10 @@ class EmailSender:
             msg.attach(MIMEText(body, 'html'))
             
             # Agregar archivo adjunto si existe
-            if attachment_path and os.path.exists(attachment_path):
+            if attachment_path:
+                if not os.path.exists(attachment_path):
+                    logger.error(f"Archivo adjunto no encontrado: {attachment_path}")
+                    return False, f"Archivo adjunto no encontrado: {attachment_path}"
                 self._add_attachment(msg, attachment_path)
                 logger.info(f"Archivo adjunto agregado: {attachment_path}")
             
