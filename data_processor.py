@@ -8,13 +8,12 @@ Incluye funciones para eliminar duplicados, normalizar fechas, y validar la estr
 import pandas as pd
 import numpy as np
 from datetime import datetime
-import logging
 from typing import Tuple, List, Dict, Optional
 import os
 
-# Configurar logging para debug
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+from utils import setup_logger, get_numeric_columns, get_date_columns
+
+logger = setup_logger(__name__)
 
 class DataProcessor:
     """
@@ -188,7 +187,7 @@ class DataProcessor:
         """
         for col in self.cleaned_data.columns:
             # Saltar columnas de fecha que ya fueron procesadas
-            if self.cleaned_data[col].dtype == 'datetime64[ns]':
+            if pd.api.types.is_datetime64_any_dtype(self.cleaned_data[col]):
                 continue
             
             # Intentar convertir a numérico si es apropiado
@@ -261,19 +260,11 @@ class DataProcessor:
     
     def _get_numeric_columns(self) -> List[str]:
         """Obtiene la lista de columnas numéricas."""
-        numeric_cols = []
-        for col in self.cleaned_data.columns:
-            if self.cleaned_data[col].dtype in ['int64', 'float64', 'Int64']:
-                numeric_cols.append(col)
-        return numeric_cols
-    
+        return get_numeric_columns(self.cleaned_data)
+
     def _get_date_columns(self) -> List[str]:
         """Obtiene la lista de columnas de fecha."""
-        date_cols = []
-        for col in self.cleaned_data.columns:
-            if self.cleaned_data[col].dtype == 'datetime64[ns]':
-                date_cols.append(col)
-        return date_cols
+        return get_date_columns(self.cleaned_data)
     
     def get_data_summary(self) -> Dict:
         """

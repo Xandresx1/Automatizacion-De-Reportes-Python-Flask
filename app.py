@@ -11,22 +11,19 @@ Esta aplicación Flask proporciona una interfaz web amigable para:
 from flask import Flask, render_template, request, redirect, url_for, flash, send_file, jsonify
 from werkzeug.utils import secure_filename
 import os
-import logging
 from datetime import datetime
 from dotenv import load_dotenv
-import json
 
 # Importar módulos personalizados
 from data_processor import DataProcessor
 from report_generator import ReportGenerator
 from email_sender import EmailSender
+from utils import setup_logger, ensure_directories, get_file_size_mb, parse_recipients
 
 # Cargar variables de entorno
 load_dotenv()
 
-# Configurar logging
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+logger = setup_logger(__name__)
 
 # Crear aplicación Flask
 app = Flask(__name__)
@@ -38,8 +35,7 @@ REPORTS_FOLDER = 'reports'
 ALLOWED_EXTENSIONS = {'csv', 'xlsx', 'xls'}
 
 # Crear carpetas si no existen
-os.makedirs(UPLOAD_FOLDER, exist_ok=True)
-os.makedirs(REPORTS_FOLDER, exist_ok=True)
+ensure_directories(UPLOAD_FOLDER, REPORTS_FOLDER)
 
 app.config['UPLOAD_FOLDER'] = UPLOAD_FOLDER
 app.config['REPORTS_FOLDER'] = REPORTS_FOLDER
@@ -55,13 +51,6 @@ def allowed_file(filename):
     return '.' in filename and \
            filename.rsplit('.', 1)[1].lower() in ALLOWED_EXTENSIONS
 
-def get_file_size_mb(file_path):
-    """Obtiene el tamaño del archivo en MB."""
-    try:
-        size_bytes = os.path.getsize(file_path)
-        return round(size_bytes / (1024 * 1024), 2)
-    except:
-        return 0
 
 @app.route('/')
 def index():
@@ -146,8 +135,7 @@ def generate_report():
         # Obtener parámetros del formulario
         report_title = request.form.get('report_title', 'Reporte Automático')
         report_description = request.form.get('report_description', '')
-        recipients = request.form.get('recipients', '').split(',')
-        recipients = [email.strip() for email in recipients if email.strip()]
+        recipients = parse_recipients(request.form.get('recipients', ''))
         
         # Configurar información del reporte
         current_report_generator.set_report_info(
@@ -208,8 +196,7 @@ def send_email():
             return redirect(url_for('index'))
         
         # Obtener parámetros
-        recipients = request.form.get('recipients', '').split(',')
-        recipients = [email.strip() for email in recipients if email.strip()]
+        recipients = parse_recipients(request.form.get('recipients', ''))
         
         if not recipients:
             flash('No se especificaron destinatarios', 'error')

@@ -10,22 +10,25 @@ import matplotlib.pyplot as plt
 import seaborn as sns
 from datetime import datetime
 import os
-import logging
 from typing import Dict, List, Tuple, Optional
 import numpy as np
 from openpyxl import Workbook
 from openpyxl.styles import Font, PatternFill, Alignment, Border, Side
 from openpyxl.chart import BarChart, PieChart, LineChart, Reference
 from openpyxl.utils.dataframe import dataframe_to_rows
-import io
-import base64
+
+from utils import (
+    setup_logger,
+    get_numeric_columns,
+    get_date_columns,
+    get_categorical_columns,
+    fig_to_base64,
+)
 
 # Configurar matplotlib para generar gráficos sin interfaz gráfica
 plt.switch_backend('Agg')
 
-# Configurar logging
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+logger = setup_logger(__name__)
 
 class ReportGenerator:
     """
@@ -287,27 +290,15 @@ class ReportGenerator:
     
     def _get_numeric_columns(self) -> List[str]:
         """Obtiene las columnas numéricas del dataset."""
-        numeric_cols = []
-        for col in self.data.columns:
-            if self.data[col].dtype in ['int64', 'float64', 'Int64']:
-                numeric_cols.append(col)
-        return numeric_cols
-    
+        return get_numeric_columns(self.data)
+
     def _get_categorical_columns(self) -> List[str]:
         """Obtiene las columnas categóricas del dataset."""
-        categorical_cols = []
-        for col in self.data.columns:
-            if self.data[col].dtype == 'object' and col not in self._get_date_columns():
-                categorical_cols.append(col)
-        return categorical_cols
-    
+        return get_categorical_columns(self.data)
+
     def _get_date_columns(self) -> List[str]:
         """Obtiene las columnas de fecha del dataset."""
-        date_cols = []
-        for col in self.data.columns:
-            if self.data[col].dtype == 'datetime64[ns]':
-                date_cols.append(col)
-        return date_cols
+        return get_date_columns(self.data)
     
     def _prepare_chart_data(self, column_name: str) -> Optional[pd.DataFrame]:
         """
@@ -498,20 +489,13 @@ class ReportGenerator:
                 ax.set_xlabel(numeric_cols[0])
                 ax.set_ylabel('Frecuencia')
                 ax.grid(True, alpha=0.3)
-                
-                # Guardar gráfico como imagen base64
-                img_buffer = io.BytesIO()
-                plt.savefig(img_buffer, format='png', dpi=300, bbox_inches='tight')
-                img_buffer.seek(0)
-                img_base64 = base64.b64encode(img_buffer.getvalue()).decode()
-                plt.close()
-                
+
                 charts.append({
                     'title': f'Distribución de {numeric_cols[0]}',
                     'type': 'histogram',
-                    'image': img_base64
+                    'image': fig_to_base64(fig)
                 })
-            
+
             # Gráfico 2: Gráfico de barras para categorías
             categorical_cols = self._get_categorical_columns()
             if len(categorical_cols) > 0 and len(numeric_cols) > 0:
@@ -523,38 +507,24 @@ class ReportGenerator:
                 ax.set_ylabel('Cantidad')
                 plt.xticks(rotation=45, ha='right')
                 ax.grid(True, alpha=0.3)
-                
-                # Guardar gráfico como imagen base64
-                img_buffer = io.BytesIO()
-                plt.savefig(img_buffer, format='png', dpi=300, bbox_inches='tight')
-                img_buffer.seek(0)
-                img_base64 = base64.b64encode(img_buffer.getvalue()).decode()
-                plt.close()
-                
+
                 charts.append({
                     'title': f'Top 10 - {categorical_cols[0]}',
                     'type': 'bar',
-                    'image': img_base64
+                    'image': fig_to_base64(fig)
                 })
-            
+
             # Gráfico 3: Correlación entre variables numéricas
             if len(numeric_cols) > 1:
                 fig, ax = plt.subplots(figsize=(8, 6))
                 correlation_matrix = self.data[numeric_cols].corr()
                 sns.heatmap(correlation_matrix, annot=True, cmap='coolwarm', center=0, ax=ax)
                 ax.set_title('Matriz de Correlación', fontsize=14, fontweight='bold')
-                
-                # Guardar gráfico como imagen base64
-                img_buffer = io.BytesIO()
-                plt.savefig(img_buffer, format='png', dpi=300, bbox_inches='tight')
-                img_buffer.seek(0)
-                img_base64 = base64.b64encode(img_buffer.getvalue()).decode()
-                plt.close()
-                
+
                 charts.append({
                     'title': 'Matriz de Correlación',
                     'type': 'heatmap',
-                    'image': img_base64
+                    'image': fig_to_base64(fig)
                 })
             
         except Exception as e:
