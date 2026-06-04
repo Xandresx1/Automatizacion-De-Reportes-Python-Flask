@@ -60,7 +60,8 @@ def get_file_size_mb(file_path):
     try:
         size_bytes = os.path.getsize(file_path)
         return round(size_bytes / (1024 * 1024), 2)
-    except:
+    except OSError as e:
+        logger.warning(f"No se pudo obtener el tamaño del archivo {file_path}: {e}")
         return 0
 
 @app.route('/')
@@ -268,7 +269,8 @@ def test_email_connection():
         return jsonify({'success': success, 'message': message})
     
     except Exception as e:
-        return jsonify({'success': False, 'message': f'Error: {str(e)}'})
+        logger.error(f"Error en test_email_connection: {e}")
+        return jsonify({'success': False, 'message': f'Error: {str(e)}'}), 500
 
 @app.route('/api/data_summary')
 def api_data_summary():
@@ -276,13 +278,14 @@ def api_data_summary():
     global current_data_processor
     
     if current_data_processor is None:
-        return jsonify({'error': 'No hay datos procesados'})
+        return jsonify({'error': 'No hay datos procesados'}), 400
     
     try:
         summary = current_data_processor.get_data_summary()
         return jsonify(summary)
     except Exception as e:
-        return jsonify({'error': str(e)})
+        logger.error(f"Error en api_data_summary: {e}")
+        return jsonify({'error': str(e)}), 500
 
 @app.route('/api/sample_data')
 def api_sample_data():
@@ -290,7 +293,7 @@ def api_sample_data():
     global current_data_processor
     
     if current_data_processor is None:
-        return jsonify({'error': 'No hay datos procesados'})
+        return jsonify({'error': 'No hay datos procesados'}), 400
     
     try:
         sample_data = current_data_processor.get_sample_data(10)
@@ -299,7 +302,8 @@ def api_sample_data():
             'data': sample_data.to_dict('records')
         })
     except Exception as e:
-        return jsonify({'error': str(e)})
+        logger.error(f"Error en api_sample_data: {e}")
+        return jsonify({'error': str(e)}), 500
 
 @app.route('/help')
 def help_page():

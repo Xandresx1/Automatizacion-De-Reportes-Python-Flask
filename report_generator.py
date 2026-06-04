@@ -181,7 +181,7 @@ class ReportGenerator:
                 try:
                     if len(str(cell.value)) > max_length:
                         max_length = len(str(cell.value))
-                except:
+                except (TypeError, AttributeError):
                     pass
             adjusted_width = min(max_length + 2, 50)
             ws.column_dimensions[column_letter].width = adjusted_width
@@ -559,6 +559,9 @@ class ReportGenerator:
             
         except Exception as e:
             logger.error(f"Error al generar gráficos: {e}")
+        
+        if not charts:
+            logger.warning("No se generó ningún gráfico")
         
         return charts
     
