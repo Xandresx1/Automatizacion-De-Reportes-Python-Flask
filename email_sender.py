@@ -7,18 +7,16 @@ incluyendo configuración de SMTP, manejo de errores y validación de destinatar
 
 import smtplib
 import os
-import logging
 from email.mime.multipart import MIMEMultipart
 from email.mime.text import MIMEText
 from email.mime.base import MIMEBase
 from email import encoders
 from typing import List, Tuple, Optional
 from datetime import datetime
-import re
 
-# Configurar logging
-logging.basicConfig(level=logging.INFO)
-logger = logging.getLogger(__name__)
+from utils import setup_logger, is_valid_email
+
+logger = setup_logger(__name__)
 
 class EmailSender:
     """
@@ -222,21 +220,8 @@ class EmailSender:
             raise
     
     def _is_valid_email(self, email: str) -> bool:
-        """
-        Valida el formato de un email.
-        
-        Args:
-            email: Email a validar
-            
-        Returns:
-            True si el email tiene formato válido
-        """
-        if not email or '@' not in email:
-            return False
-        
-        # Patrón básico para validar email
-        pattern = r'^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$'
-        return re.match(pattern, email) is not None
+        """Valida el formato de un email."""
+        return is_valid_email(email)
     
     def create_email_body(self, report_title: str, data_summary: dict, 
                          charts_created: List[str] = None) -> str:
